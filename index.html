@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>México Típico · Sistema POS</title>
+<meta name="description" content="Sistema de punto de venta para Restaurante México Típico" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;0,9..144,800;1,9..144,600;1,9..144,800&family=Inter+Tight:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+
+<!-- ============================================================
+     TOP NAVIGATION / ROLE SWITCHER
+     ============================================================ -->
+<nav class="topbar">
+  <div class="brand">
+    <div class="brand-mark">
+      <svg viewBox="0 0 32 32" width="20" height="20" fill="none">
+        <path d="M16 4 L26 10 L26 22 L16 28 L6 22 L6 10 Z" stroke="currentColor" stroke-width="2" />
+        <circle cx="16" cy="16" r="4" fill="currentColor"/>
+      </svg>
+    </div>
+    <div class="brand-text">
+      <span class="brand-name">México Típico</span>
+      <span class="brand-tag">POS · Sistema integrado</span>
+    </div>
+  </div>
+
+  <div class="role-tabs" role="tablist">
+    <button class="role-tab active" data-view="waiter" role="tab">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="5" r="3"/><path d="M2 14c0-3.3 2.7-6 6-6s6 2.7 6 6"/></svg>
+      <span>Mesero</span>
+    </button>
+    <button class="role-tab" data-view="table" id="tab-table" role="tab" disabled>
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="4" width="12" height="8" rx="2"/><path d="M2 8h12"/></svg>
+      <span>Mesa</span>
+    </button>
+    <button class="role-tab" data-view="cashier" role="tab">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1"/><path d="M5 7h6M5 10h4"/></svg>
+      <span>Cajero</span>
+      <span class="badge" id="tab-cashier-badge" style="display:none">0</span>
+    </button>
+    <button class="role-tab" data-view="kitchen" role="tab">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 10c0-3 2-5 5-5s5 2 5 5v3H3z"/><path d="M8 5V2"/></svg>
+      <span>Cocina</span>
+      <span class="badge" id="tab-kitchen-badge" style="display:none">0</span>
+    </button>
+    <button class="role-tab" data-view="inventory" role="tab">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="5" height="11" rx="1"/><rect x="9" y="6" width="5" height="8" rx="1"/></svg>
+      <span>Inventario</span>
+      <span class="badge" id="tab-inventory-badge" style="display:none">0</span>
+    </button>
+  </div>
+
+  <button class="waiter-session-btn" id="btn-waiter-session" type="button">
+    Mesero · sin sesión
+  </button>
+  <button class="waiter-logout-btn" id="btn-waiter-logout" type="button" style="display:none">
+    Cerrar sesión
+  </button>
+
+  <div class="session-chip">
+    <span class="dot-live"></span>
+    <span>Turno · <strong id="clock">--:--</strong></span>
+  </div>
+</nav>
+
+<!-- ============================================================
+     WAITER VIEW · Floor plan
+     ============================================================ -->
+<section class="view active" id="view-waiter">
+  <header class="view-header">
+    <div>
+      <h1 class="view-title">Salón <em>en vivo</em></h1>
+      <p class="view-subtitle">Vista del mesero · Plano del restaurante</p>
+    </div>
+    <div class="header-stats">
+      <div class="kds-stat"><span class="num teal" id="stat-libre">0</span><span class="lbl">Libres</span></div>
+      <div class="kds-stat"><span class="num gold" id="stat-ocupada">0</span><span class="lbl">Ocupadas</span></div>
+      <div class="kds-stat"><span class="num purple" id="stat-cocina">0</span><span class="lbl">En cocina</span></div>
+    </div>
+  </header>
+
+  <div class="floor-grid">
+    <div class="floor-canvas" id="floor-canvas">
+      <div class="floor-label">Plano del restaurante</div>
+      <div class="floor-zone" data-name="Terraza"  style="top:60px; left:30px; width:300px; height:240px;"></div>
+      <div class="floor-zone" data-name="Salón principal" style="top:60px; left:360px; width:340px; height:240px;"></div>
+      <div class="floor-zone" data-name="Barra y privados" style="bottom:30px; left:30px; right:30px; height:220px;"></div>
+      <!-- table nodes injected by app.js -->
+    </div>
+
+    <aside class="floor-side">
+      <div class="side-card">
+        <h3>Estado de mesas</h3>
+        <div class="legend-row"><span class="dot" style="background:var(--teal)"></span> <strong>Libre</strong> · disponible</div>
+        <div class="legend-row"><span class="dot" style="background:var(--gold)"></span> <strong>Ocupada</strong> · tomando orden</div>
+        <div class="legend-row"><span class="dot" style="background:var(--purple)"></span> <strong>En cocina</strong> · preparando</div>
+        <div class="legend-row"><span class="dot" style="background:var(--coral)"></span> <strong>Por pagar</strong> · cuenta solicitada</div>
+      </div>
+
+      <div class="side-card">
+        <h3>Resumen del turno</h3>
+        <div class="stat-row"><span>Mesas activas</span><strong class="stat-purple" id="kpi-served">0</strong></div>
+        <div class="stat-row"><span>Comensales</span><strong class="stat-teal" id="kpi-guests">0</strong></div>
+        <div class="stat-row"><span>Ventas en curso</span><strong class="stat-gold" id="kpi-sales">$0</strong></div>
+      </div>
+
+      <div class="side-card hint">
+        <h3>Cómo empezar</h3>
+        <p>Toca una mesa <strong>libre</strong> para asignar comensales y abrir la comanda. Toca una mesa <strong>ocupada</strong> para agregar más platillos o consultar la orden.</p>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ============================================================
+     TABLE VIEW · Seating + menu + order
+     ============================================================ -->
+<section class="view" id="view-table">
+  <header class="view-header">
+    <div>
+      <h1 class="view-title" id="table-title">Mesa <em>—</em></h1>
+      <p class="view-subtitle" id="table-subtitle">Toma de pedido</p>
+    </div>
+    <button class="btn btn-secondary" onclick="App.goWaiter()">
+      <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 12L6 8l4-4"/></svg>
+      Volver al salón
+    </button>
+  </header>
+
+  <div class="table-layout">
+    <!-- LEFT: Seats around the table -->
+    <div class="seating-card">
+      <div class="seating-head">
+        <h3>Lugares en la mesa</h3>
+        <div class="info-line">Mesa <em id="seat-mesa-num">—</em> · <span id="seat-cap">—</span> personas</div>
+      </div>
+
+      <div class="seat-arena" id="seat-arena">
+        <div class="seat-table-center">
+          <div class="num" id="seat-center-num">—</div>
+          <div class="lbl">Total mesa</div>
+          <div class="total" id="seat-center-total">$0.00</div>
+        </div>
+        <!-- seats injected -->
+      </div>
+
+      <div class="seating-foot">
+        <p class="seat-help">Selecciona un comensal para asignarle platillos del menú →</p>
+      </div>
+    </div>
+
+    <!-- RIGHT: Menu / Order -->
+    <div class="order-panel">
+      <div class="order-panel-head">
+        <h3>
+          Comanda
+          <span class="active-seat-tag">
+            <span class="active-seat-badge" id="active-seat-badge">1</span>
+            Comensal <em id="active-seat-num">1</em>
+          </span>
+        </h3>
+        <div class="order-tabs">
+          <button class="order-tab active" data-otab="menu">Menú</button>
+          <button class="order-tab" data-otab="order">
+            Comanda <span class="otab-count" id="otab-count">0</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- MENU TAB -->
+      <div class="otab-pane" id="otab-menu">
+        <div class="menu-section">
+          <div class="menu-search">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><circle cx="7" cy="7" r="5"/><path d="M11 11l3 3"/></svg>
+            <input type="text" id="menu-search" placeholder="Buscar platillo..." />
+          </div>
+          <div class="menu-cats" id="menu-cats"></div>
+          <div class="menu-grid" id="menu-grid"></div>
+        </div>
+      </div>
+
+      <!-- ORDER TAB -->
+      <div class="otab-pane" id="otab-order" style="display:none">
+        <div class="order-list-wrap" id="order-list-wrap"></div>
+      </div>
+
+      <div class="order-foot">
+        <div class="order-total-row">
+          <div>
+            <span class="lbl">Total mesa</span>
+            <span class="sublbl" id="order-status">— sin enviar a cocina</span>
+          </div>
+          <span class="val" id="order-total-val">$0.00</span>
+        </div>
+        <div class="order-actions">
+          <button class="btn btn-ghost" onclick="App.clearPendingOrders()">Limpiar nuevos</button>
+          <button class="btn btn-primary" id="btn-send-kitchen" onclick="App.sendToKitchen()">
+            Enviar a cocina
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 8h10M9 4l4 4-4 4"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     CASHIER VIEW · Open accounts + receipt
+     ============================================================ -->
+<section class="view" id="view-cashier">
+  <header class="view-header">
+    <div>
+      <h1 class="view-title">Caja <em>& cobro</em></h1>
+      <p class="view-subtitle">Procesar cuentas y emitir tickets</p>
+    </div>
+  </header>
+
+  <div class="cashier-grid">
+    <div class="cashier-left-col" id="cashier-left-col">
+      <div class="daily-summary-card">
+        <div class="daily-summary-head">
+          <h3>Resumen de ventas</h3>
+          <p class="daily-summary-desc">Totales por día · guardado en base de datos</p>
+        </div>
+        <div class="daily-summary-controls">
+          <label class="daily-date-label">Fecha
+            <input type="date" id="sales-summary-date" autocomplete="off" />
+          </label>
+          <button type="button" class="btn btn-ghost daily-refresh-btn" id="sales-summary-refresh" title="Actualizar resumen">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M14 8a6 6 0 0 1-6 6H7l2-2M2 8a6 6 0 0 1 6-6h1l-2 2"/></svg>
+          </button>
+        </div>
+        <div class="daily-sales-body" id="daily-sales-body">
+          <div class="daily-summary-placeholder">Cargando resumen…</div>
+        </div>
+      </div>
+      <div class="pending-tables-list" id="pending-tables-list"></div>
+    </div>
+    <div id="receipt-area">
+      <div class="receipt-empty">
+        <div class="empty-mark">
+          <svg viewBox="0 0 48 48" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="8" y="6" width="32" height="38" rx="2"/>
+            <path d="M14 16h20M14 22h20M14 28h14"/>
+          </svg>
+        </div>
+        <p>Selecciona una cuenta de la izquierda<br/>para procesar el cobro.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     KITCHEN / KDS VIEW
+     ============================================================ -->
+<section class="view" id="view-kitchen">
+  <header class="view-header">
+    <div>
+      <h1 class="view-title">Cocina <em>· KDS</em></h1>
+      <p class="view-subtitle">Comandas en tiempo real · ordenadas por antigüedad</p>
+    </div>
+    <div class="header-stats">
+      <div class="kds-stat"><span class="num purple" id="kds-pending">0</span><span class="lbl">Pendientes</span></div>
+      <div class="kds-stat"><span class="num gold" id="kds-prep">0</span><span class="lbl">En preparación</span></div>
+      <div class="kds-stat"><span class="num teal" id="kds-ready">0</span><span class="lbl">Listas</span></div>
+    </div>
+  </header>
+
+  <div class="kds-grid" id="kds-grid"></div>
+</section>
+
+<!-- ============================================================
+     INVENTARIO
+     ============================================================ -->
+<section class="view" id="view-inventory">
+  <header class="view-header">
+    <div>
+      <h1 class="view-title">Inventario <em>& alertas</em></h1>
+      <p class="view-subtitle">Insumos por categoría · alarma al llegar al umbral · ajustes manuales o venta futura con recetas</p>
+    </div>
+  </header>
+  <div class="inventory-wrap">
+    <table class="inventory-table">
+      <thead>
+        <tr>
+          <th>Insumo</th>
+          <th>Referencia</th>
+          <th>Unidad</th>
+          <th>Estado</th>
+          <th>Existencia</th>
+          <th>Umbral alarma</th>
+          <th>Ajuste</th>
+        </tr>
+      </thead>
+      <tbody id="inventory-table-body"></tbody>
+    </table>
+  </div>
+</section>
+
+<div class="auth-modal-backdrop" id="auth-modal-backdrop" style="display:none">
+  <div class="auth-modal">
+    <div class="auth-head">
+      <h3>Acceso de mesero</h3>
+      <button type="button" class="auth-close" id="auth-close">×</button>
+    </div>
+
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" id="auth-tab-login">Iniciar sesión</button>
+      <button type="button" class="auth-tab" id="auth-tab-register">Registrar</button>
+    </div>
+
+    <form id="auth-form-login" class="auth-form">
+      <label>Nombre</label>
+      <input type="text" id="auth-login-name" placeholder="Ej. Juan" required />
+      <label>PIN (4 dígitos)</label>
+      <input type="password" id="auth-login-pin" maxlength="4" pattern="[0-9]{4}" required />
+      <button type="submit" class="btn btn-primary">Entrar</button>
+    </form>
+
+    <form id="auth-form-register" class="auth-form" style="display:none">
+      <label>Nombre</label>
+      <input type="text" id="auth-register-name" placeholder="Ej. Juan" required />
+      <label>PIN (4 dígitos)</label>
+      <input type="password" id="auth-register-pin" maxlength="4" pattern="[0-9]{4}" required />
+      <button type="submit" class="btn btn-purple">Crear usuario</button>
+    </form>
+  </div>
+</div>
+
+<div class="toast-stack" id="toast-stack"></div>
+
+<!-- ============================================================
+     TABLE SELECTOR MODAL
+     ============================================================ -->
+<div class="ts-backdrop" id="table-selector-modal" style="display:none">
+  <div class="ts-modal">
+    <div class="ts-head">
+      <h3 id="ts-title">Mesa · Selecciona comensales</h3>
+      <button type="button" class="ts-close-btn" id="ts-close">×</button>
+    </div>
+    <div id="ts-seat-section">
+      <p class="ts-hint">Toca el número de comensales para abrir la mesa</p>
+      <div class="ts-seat-grid" id="ts-seat-grid"></div>
+    </div>
+    <div id="ts-occupied-section" style="display:none">
+      <button type="button" class="btn btn-primary" id="ts-goto-btn">Ir a la mesa →</button>
+    </div>
+    <div id="ts-combine-section" style="display:none">
+      <p class="ts-combine-label">Combinar con mesa ocupada:</p>
+      <div class="ts-combine-list" id="ts-combine-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============================================================
+     TABLE COMBINER MODAL
+     ============================================================ -->
+<div class="tc-backdrop" id="table-combiner-modal" style="display:none">
+  <div class="tc-modal">
+    <div class="tc-head">
+      <h3 id="tc-title">Combinar mesas</h3>
+      <button type="button" class="tc-close-btn" id="tc-close">×</button>
+    </div>
+    <p class="tc-desc">Esta acción combinará los comensales y órdenes de ambas mesas en una sola. La segunda mesa quedará libre.</p>
+    <div class="tc-actions">
+      <button type="button" class="btn btn-secondary" id="tc-cancel">Cancelar</button>
+      <button type="button" class="btn btn-primary" id="tc-confirm">Combinar mesas</button>
+    </div>
+  </div>
+</div>
+
+<script src="data.js"></script>
+<script src="recipes.js"></script>
+<script src="table-manager.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
